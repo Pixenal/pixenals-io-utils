@@ -135,7 +135,8 @@ PixErr shmWait(
 	return err;
 }
 
-#define SHM_TIMEOUT 8
+//TODO put this in header, and allow override
+#define SHM_TIMEOUT 32
 
 //this func should NOT be used alongside pixioShmWrite, only one or the other
 static
