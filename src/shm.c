@@ -196,7 +196,6 @@ PixErr shmHandshakeReceive(PixioShmCtx *pCtx, PixioShmFlag flag) {
 
 PixErr pixioShmSend(PixioShmCtx *pCtx, I32 size, I32 desc, const void *pData) {
 	PixErr err = PIX_ERR_SUCCESS;
-	PIX_ERR_ASSERT("invalid size", size > 0);
 	err = shmHandshakeSend(pCtx, PIXIO_SHM_BLOCK_START);
 	PIX_ERR_RETURN_IFNOT(err, "block start handshake failed");
 	err = pixioShmWrite(pCtx, sizeof(I32), &size);
@@ -210,7 +209,7 @@ PixErr pixioShmSend(PixioShmCtx *pCtx, I32 size, I32 desc, const void *pData) {
 #ifdef SHM_PRINT
 	I32 packetCount = 0;
 #endif
-	do {
+	 while (written < size) {
 		err = shmWait(pCtx, PIXIO_SHM_WRITTEN, &flag, SHM_TIMEOUT, WAIT_TILL_NOT);
 		PIX_ERR_RETURN_IFNOT_COND(err, flag == PIXIO_SHM_READ,"");
 		I32 packetSize = size - written;
@@ -223,7 +222,7 @@ PixErr pixioShmSend(PixioShmCtx *pCtx, I32 size, I32 desc, const void *pData) {
 			++packetCount;
 #endif
 		}
-	} while(written < size);
+	}
 #ifdef SHM_PRINT
 	printf("sent %d bytes in %d packets\n", size, packetCount);
 #endif
@@ -253,12 +252,17 @@ PixErr pixioShmReceiveInit(PixioShmCtx *pCtx, I32 *pSize, I32 *pDesc, bool *pClo
 	PIX_ERR_RETURN_IFNOT_COND(err, flag == PIXIO_SHM_WRITTEN, "");
 	I32 blockSize = 0;
 	err = shmRead(pCtx, (U8 *)&blockSize, NULL);
-	PIX_ERR_RETURN_IFNOT_COND(err, blockSize > 0, "bad blocksize, reading invalid data?");
+	PIX_ERR_RETURN_IFNOT_COND(err, blockSize >= 0, "bad blocksize, reading invalid data?");
 	err = shmWait(pCtx, PIXIO_SHM_READ, &flag, SHM_TIMEOUT, WAIT_TILL_NOT);
 	PIX_ERR_RETURN_IFNOT_COND(err, flag == PIXIO_SHM_WRITTEN,"");
 	I32 desc = 0;
 	err = shmRead(pCtx, (U8 *)&desc, NULL);
 	PIX_ERR_RETURN_IFNOT_COND(err, desc >= 0, "invalid desc, data may be invalid?");
+	if (!blockSize) {
+		//size is 0, so receiving header only
+		err = shmHandshakeReceive(pCtx, PIXIO_SHM_BLOCK_END);
+		PIX_ERR_RETURN_IFNOT(err, "block end handshake failed");
+	}
 	*pSize = pCtx->blockSize = blockSize;
 	*pDesc = desc;
 	if (pClose) {
@@ -269,6 +273,11 @@ PixErr pixioShmReceiveInit(PixioShmCtx *pCtx, I32 *pSize, I32 *pDesc, bool *pClo
 
 PixErr pixioShmReceive(PixioShmCtx *pCtx, void *pDest) {
 	PixErr err = PIX_ERR_SUCCESS;
+	PIX_ERR_RETURN_IFNOT_COND(
+		err,
+		pCtx->blockSize > 0,
+		"calling receive after header only query?"
+	);
 	I32 read = 0;
 #ifdef SHM_PRINT
 	I32 packetCount = 0;

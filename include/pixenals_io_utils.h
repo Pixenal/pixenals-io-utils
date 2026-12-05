@@ -88,7 +88,9 @@ PixErr pixioShmOpenServer(PixioShmCtx *pCtx, const char *pName, char *pNameOut);
 PixErr pixioShmOpenClient(PixioShmCtx *pCtx, const char *pName);
 PixErr pixioShmCloseServer(PixioShmCtx *pCtx);
 PixErr pixioShmCloseClient(PixioShmCtx *pCtx);
+//if size is 0, only header is sent
 PixErr pixioShmSend(PixioShmCtx *pCtx, int32_t size, I32 desc, const void *pData);
+//TODO rename receiveInit to receiveQuery?
 PixErr pixioShmReceiveInit(PixioShmCtx *pCtx, int32_t *pSize, I32 *pDesc, bool *pClose);
 PixErr pixioShmReceive(PixioShmCtx *pCtx, void *pDest);
 
