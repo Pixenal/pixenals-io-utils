@@ -19,7 +19,7 @@ void pixioShmPlatDestroy(PixioShmCtx *pCtx) {
 }
 
 void pixioShmPlatMutexInit(PixioShmCtx *pCtx) {
-	pCtx->access.pHeader->pMutex = CreateMutex(NULL, 0, NULL);
+	pCtx->access.pHeader->pMutex = CreateMutex(NULL, 0, pCtx->name);
 }
 
 void pixioShmPlatMutexDestroy(ShmHeader *pHeader) {
