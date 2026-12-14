@@ -15,15 +15,22 @@ void pixioShmPlatDestroy(PixioShmCtx *pCtx) {
 	if (pCtx->file.pWin) {
 		CloseHandle(pCtx->file.pWin);
 	}
+	if (pCtx->pMutex) {
+		CloseHandle(pCtx->pMutex);
+	}
 	*pCtx = (struct PixioShmCtx){0};
 }
 
-void pixioShmPlatMutexInit(PixioShmCtx *pCtx) {
-	pCtx->access.pHeader->pMutex = CreateMutex(NULL, 0, pCtx->name);
-}
-
-void pixioShmPlatMutexDestroy(ShmHeader *pHeader) {
-	CloseHandle(pHeader->pMutex);
+PixErr pixioShmPlatMutexInit(PixioShmCtx *pCtx, const char *pName) {
+	PixErr err = PIX_ERR_SUCCESS;
+	char mutexName[PIXIO_SHM_NAME_MAX_LEN + 7] = "";
+	I32 nameLen = strnlen(pName, PIXIO_SHM_NAME_MAX_LEN);
+	memcpy(mutexName, pName, nameLen);
+	strncat(mutexName + nameLen, "_Mutex", 6);
+	pCtx->pMutex = CreateMutex(NULL, 0, mutexName);
+	DWORD lastErr = GetLastError();
+	PIX_ERR_RETURN_IFNOT_COND(err, !lastErr || lastErr == 183, "");
+	return err;
 }
 
 PixErr pixioShmPlatCreate(PixioShmCtx *pCtx) {
@@ -59,13 +66,13 @@ PixErr pixioShmPlatOpen(PixioShmCtx *pCtx, const char *pName) {
 
 PixErr pixioShmPlatLock(PixioShmCtx *pCtx) {
 	PixErr err = PIX_ERR_SUCCESS;
-	WaitForSingleObject(pCtx->access.pHeader->pMutex, INFINITE);
+	WaitForSingleObject(pCtx->pMutex, INFINITE);
 	return err;
 }
 
 PixErr pixioShmPlatUnlock(PixioShmCtx *pCtx) {
 	PixErr err = PIX_ERR_SUCCESS;
-	ReleaseMutex(pCtx->access.pHeader->pMutex);
+	ReleaseMutex(pCtx->pMutex);
 	return err;
 }
 

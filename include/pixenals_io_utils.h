@@ -80,6 +80,7 @@ union PixioShmFile {
 typedef struct PixioShmCtx {
 	union PixioShmFile file;
 	union PixioShmAccess access;
+	void *pMutex;
 	char name[PIXIO_SHM_NAME_MAX_LEN + 1];
 	I32 blockSize;
 } PixioShmCtx;

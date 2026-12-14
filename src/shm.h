@@ -20,7 +20,6 @@ PixErr pixioShmPlatOpen(PixioShmCtx *pCtx, const char *pName);
 PixErr pixioShmPlatLock(PixioShmCtx *pCtx);
 PixErr pixioShmPlatUnlock(PixioShmCtx *pCtx);
 PixErr pixioShmPlatCpy(void *, const void *pSrc, I32 size);
-void pixioShmPlatMutexInit(PixioShmCtx *pCtx);
-void pixioShmPlatMutexDestroy(ShmHeader *pHeader);
+PixErr pixioShmPlatMutexInit(PixioShmCtx *pCtx, const char *pName);
 U64 pixioShmPlatTimeGetMilli();
 void *pixioShmPlatDataPtr(PixioShmCtx *pCtx);

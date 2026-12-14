@@ -30,7 +30,8 @@ PixErr pixioShmOpenServer(PixioShmCtx *pCtx, const char *pName, char *pNameOut) 
 	err = pixioShmPlatCreate(pCtx);
 	PIX_ERR_RETURN_IFNOT(err, "");
 	pixioShmPlatCpy(pCtx->access.pBuf, &(ShmHeader){0}, sizeof(ShmHeader));
-	pixioShmPlatMutexInit(pCtx);
+	err = pixioShmPlatMutexInit(pCtx, pCtx->name);
+	PIX_ERR_RETURN_IFNOT(err, "");
 	memcpy(pNameOut, pCtx->name, sizeof(pCtx->name));
 	return err;
 }
@@ -39,6 +40,8 @@ PixErr pixioShmOpenClient(PixioShmCtx *pCtx, const char *pName) {
 	PixErr err = PIX_ERR_SUCCESS;
 	*pCtx = (PixioShmCtx){0};
 	pixioShmPlatOpen(pCtx, pName);
+	PIX_ERR_RETURN_IFNOT(err, "");
+	err = pixioShmPlatMutexInit(pCtx, pName);
 	PIX_ERR_RETURN_IFNOT(err, "");
 	return err;
 }
@@ -288,7 +291,7 @@ PixErr pixioShmReceive(PixioShmCtx *pCtx, void *pDest) {
 		PIX_ERR_RETURN_IFNOT_COND(err, flag == PIXIO_SHM_WRITTEN,"");
 		I32 size = 0;
 		err = shmRead(pCtx, (U8 *)pDest + read, &size);
-		PIX_ERR_RETURN_IFNOT(err, "");
+		PIX_ERR_RETURN_IFNOT_COND(err, size > 0, "");
 		read += size;
 #ifdef SHM_PRINT
 		++packetCount;
